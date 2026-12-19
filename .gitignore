@@ -1,0 +1,36 @@
+# Local settings and credentials
+.env
+.env.*
+!.env.example
+secrets/
+credentials/
+tokens/
+*_token.json
+*_tokens.json
+*.pem
+*.key
+
+# Python environments and artifacts
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage*
+build/
+dist/
+
+# Local data and exports
+data/
+raw/
+exports/
+*.csv
+*.xlsx
+*.parquet
+*.db
+*.sqlite*
+*.log
+.DS_Store
