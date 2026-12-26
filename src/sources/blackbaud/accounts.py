@@ -1,14 +1,25 @@
-"""Read one page of general-ledger accounts from the SKY sandbox."""
+"""Read general-ledger accounts from the SKY sandbox."""
 
 import ssl
-import json
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 import certifi
 
-ACCOUNTS_URL = "https://api.sky.blackbaud.com/generalledger/v1/accounts"
+from raw_pages import (
+    QuotaExceeded,
+    advance_pagination,
+    api_base,
+    is_quota_error,
+    load_or_fetch_page,
+    page_count,
+)
+
+
+def accounts_url() -> str:
+    return f"{api_base()}/accounts"
 
 
 def get_accounts(
@@ -20,7 +31,7 @@ def get_accounts(
 ) -> bytes:
     query = urlencode({"limit": limit, "offset": offset})
     request = Request(
-        f"{ACCOUNTS_URL}?{query}",
+        f"{accounts_url()}?{query}",
         method="GET",
         headers={
             "Authorization": f"Bearer {access_token}",
@@ -29,20 +40,43 @@ def get_accounts(
         },
     )
     context = ssl.create_default_context(cafile=certifi.where())
-    with urlopen(request, timeout=30, context=context) as response:
-        return response.read()
+    try:
+        with urlopen(request, timeout=30, context=context) as response:
+            return response.read()
+    except HTTPError as exc:
+        detail = exc.read().decode("utf-8", "replace")
+        if is_quota_error(exc, detail):
+            raise QuotaExceeded(detail) from exc
+        raise
 
-def save_accounts(access_token: str, subscription_key: str) -> int:
-    folder = Path("raw/blackbaud/accounts")
+
+def save_accounts(
+    access_token: str,
+    subscription_key: str,
+    folder: Path,
+    *,
+    resume: bool = False,
+) -> int:
     folder.mkdir(parents=True, exist_ok=True)
     offset = 0
     saved = 0
+    expected_count: int | None = None
     while True:
-        raw = get_accounts(access_token, subscription_key, limit=500, offset=offset)
-        page = json.loads(raw.decode("utf-8"))
-        rows = page.get("value") or []
-        (folder / f"offset-{offset:04d}.json").write_bytes(raw)
+        path = folder / f"offset-{offset:04d}.json"
+        page = load_or_fetch_page(
+            path,
+            lambda current_offset=offset: get_accounts(
+                access_token, subscription_key, limit=500, offset=current_offset
+            ),
+            resume=resume,
+        )
+        rows = page["value"]
+        count = page_count(page, path)
+        if expected_count is None:
+            expected_count = count
+        elif count != expected_count:
+            raise RuntimeError(f"Account count changed during import: {path}")
         saved += len(rows)
-        if len(rows) < 500:
+        if not advance_pagination(saved=saved, rows=rows, count=expected_count, path=path):
             return saved
         offset += len(rows)
