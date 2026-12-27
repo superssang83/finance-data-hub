@@ -145,7 +145,7 @@ If either check fails, the app refuses to continue. It does not fall back to a p
 
 ### 7. Read-only API calls
 
-`save_raw.py` uses the access token and `BLACKBAUD_SUBSCRIPTION_KEY` for GET requests such as:
+`run_import.py` uses the access token and `BLACKBAUD_SUBSCRIPTION_KEY` for GET requests such as:
 
 ```text
 GET https://api.sky.blackbaud.com/generalledger/v1/accounts

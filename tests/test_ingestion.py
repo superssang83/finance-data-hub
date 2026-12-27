@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from fake_sky_server import FakeSkyServer, FakeSkyState
 from raw_pages import COMPLETE_NAME, resume_run, start_run
-import save_raw
+import run_import
 
 
 def _account(account_id: int, marker: str) -> dict:
@@ -79,7 +79,7 @@ class IngestionTest(unittest.TestCase):
         }
 
     def run_import(self, resume: bool = False) -> None:
-        argv = ["save_raw.py"]
+        argv = ["run_import.py"]
         if resume:
             argv.append("--resume")
         session = {
@@ -88,16 +88,16 @@ class IngestionTest(unittest.TestCase):
             "legal_entity_name": "Sandbox",
         }
         with patch.dict(os.environ, self.env, clear=False):
-            with patch.object(save_raw, "login", return_value=session):
+            with patch.object(run_import, "login", return_value=session):
                 with patch.object(
-                    save_raw,
+                    run_import,
                     "load_env",
                     return_value={"BLACKBAUD_SUBSCRIPTION_KEY": "test-key"},
                 ):
-                    with patch.object(save_raw, "find_env_file", return_value=Path("/dev/null")):
+                    with patch.object(run_import, "find_env_file", return_value=Path("/dev/null")):
                         with patch.object(sys, "argv", argv):
-                            save_raw.RAW_BASE = Path(self.env["BLACKBAUD_RAW_BASE"])
-                            save_raw.main()
+                            run_import.RAW_BASE = Path(self.env["BLACKBAUD_RAW_BASE"])
+                            run_import.main()
 
     def latest_run(self) -> Path:
         runs = sorted(

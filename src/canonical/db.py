@@ -1,8 +1,10 @@
-"""Connect to the local canonical PostgreSQL database."""
+"""Connect to the canonical PostgreSQL database."""
+
+import os
 
 import psycopg
 
-DSN = "dbname=finance_data_hub"
+DSN = os.environ.get("DATABASE_URL", "dbname=finance_data_hub")
 
 
 def connect():
